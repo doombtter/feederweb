@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from 'next';
+import { Suspense } from 'react';
 import './globals.css';
 import { SITE } from '@/lib/site';
 import { JsonLd } from '@/components/JsonLd';
 import { GoogleAnalytics } from '@/components/GoogleAnalytics';
+import { AttributionCapture } from '@/components/AttributionCapture';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -67,6 +69,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <JsonLd />
         <GoogleAnalytics gaId={SITE.gaId} />
+        <Suspense fallback={null}>
+          <AttributionCapture />
+        </Suspense>
       </body>
     </html>
   );

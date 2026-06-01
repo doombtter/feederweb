@@ -1,12 +1,36 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { Apple, Play } from 'lucide-react';
 import { SITE } from '@/lib/site';
 import { events } from '@/lib/analytics';
+import {
+  getAttribution,
+  withPlayReferrer,
+  type Attribution,
+} from '@/lib/attribution';
 
 type Variant = 'default' | 'light';
 
 export function StoreBadges({ variant = 'default' }: { variant?: Variant }) {
+  // SSR/JS-off에서는 원본 URL, 마운트 후 testy 어트리뷰션이 있으면
+  // Android URL에 install referrer를 부착한다(iOS는 URL 전달 수단 없음).
+  const [attribution, setAttribution] = useState<Attribution | null>(null);
+
+  useEffect(() => {
+    setAttribution(getAttribution());
+  }, []);
+
+  const androidUrl = withPlayReferrer(SITE.androidUrl, attribution);
+  // GA download_click 이벤트에 출처(test/type)를 함께 실어 전환 귀속에 활용.
+  const attrParams = attribution
+    ? {
+        test: attribution.test,
+        type: attribution.type,
+        source: attribution.utm_source,
+      }
+    : {};
+
   const baseLight =
     'inline-flex items-center gap-3 rounded-2xl border border-white/30 bg-white/10 px-5 py-3 text-white backdrop-blur transition hover:bg-white/20';
   const baseDark =
@@ -20,7 +44,7 @@ export function StoreBadges({ variant = 'default' }: { variant?: Variant }) {
         target="_blank"
         rel="noopener noreferrer"
         aria-label="App Store에서 피더(Feeder) 다운로드"
-        onClick={() => events.downloadClick('ios')}
+        onClick={() => events.downloadClick('ios', attrParams)}
         className={className}
       >
         <Apple className="h-7 w-7" aria-hidden />
@@ -30,11 +54,11 @@ export function StoreBadges({ variant = 'default' }: { variant?: Variant }) {
         </span>
       </a>
       <a
-        href={SITE.androidUrl}
+        href={androidUrl}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Google Play에서 피더(Feeder) 다운로드"
-        onClick={() => events.downloadClick('android')}
+        onClick={() => events.downloadClick('android', attrParams)}
         className={className}
       >
         <Play className="h-7 w-7" aria-hidden />
